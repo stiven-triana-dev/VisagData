@@ -1,4 +1,4 @@
-# 📊 VisagData — Análisis de ventas de VisagShop
+# VisagData — Análisis de ventas de VisagShop
 
 [![Datos](https://github.com/stiven-triana-dev/VisagData/actions/workflows/datos.yml/badge.svg)](https://github.com/stiven-triana-dev/VisagData/actions)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB)
@@ -14,7 +14,7 @@ automatizado y probado.
 > tallas), pero los clientes y los pedidos son **ficticios**, generados con una semilla fija: los clientes
 > solo tienen un código y una ciudad, sin nombres, teléfonos ni direcciones.
 
-## 📊 El tablero (Power BI)
+## El tablero (Power BI)
 
 ![Tablero de ventas de VisagShop en Power BI](powerbi/tablero.png)
 
@@ -31,7 +31,7 @@ Ventas          = CALCULATE(SUM(fct_ventas[ingreso]), fct_ventas[estado] <> "can
 Ticket promedio = DIVIDE([Ventas], [Pedidos])
 ```
 
-## 🔄 Cómo fluyen los datos
+## Cómo fluyen los datos
 
 ```mermaid
 flowchart LR
@@ -50,7 +50,7 @@ flowchart LR
 | **marts** | `fct_ventas`, `dim_productos`, `dim_clientes` | Modelo estrella: una fila por producto vendido, más dimensiones de producto y cliente (con segmento: Nuevo, Recurrente, Frecuente) |
 | **reportes** | `ventas_mensuales`, `ventas_categoria_mes`, `productos_top`, `ventas_por_ciudad`, `ventas_por_talla`, `pedidos_por_estado` | Métricas listas: ingresos, ticket promedio, crecimiento mensual, participación por ciudad, cancelación por método de pago |
 
-## ✅ Calidad de los datos
+## Calidad de los datos
 
 `dbt build` corre **40 pruebas de datos** y **1 prueba unitaria** cada vez:
 
@@ -66,14 +66,14 @@ nadie compra antes de registrarse, sin datos personales) y el exportador.
 La integración continua (GitHub Actions) corre todo y comprueba que los CSV publicados para Power BI
 coinciden exactamente con los que produce el pipeline.
 
-## 📈 Lo que muestran los datos (de ejemplo)
+## Lo que muestran los datos (de ejemplo)
 
 - **Temporadas:** diciembre es fuerte, enero cae a menos de la mitad, junio sube por la prima y noviembre es el mejor mes.
 - **Ciudades:** Lebrija (donde está la tienda) y Bucaramanga concentran más de la mitad de las ventas.
 - **Productos:** las gorras lideran en unidades y en ingresos; los pantalones son segundos en ingresos con muchas menos unidades, porque cada uno vale más.
 - **Pagos:** la tasa de cancelación es parecida en contraentrega, Nequi y tarjeta (alrededor del 10 %).
 
-## 🚀 Cómo ejecutarlo
+## Cómo ejecutarlo
 
 ```bash
 python -m venv .venv
@@ -91,23 +91,35 @@ pytest                                      # pruebas en Python
 
 La base es un archivo **DuckDB** (`visag_ventas.duckdb`): SQL analítico sin instalar un servidor.
 
-## Lo que aprendí con este proyecto
+## Tecnologías y por qué
 
-Hice VisagData para aprender el trabajo de un analista de datos con algo que ya conocía: las ventas de mi tienda. No quise usar datos reales de clientes, así que el catálogo es el real, pero los clientes y los pedidos los genero con Python a partir de una semilla fija. Eso me sirvió de dos formas: no expongo datos personales y los resultados salen iguales cada vez que corro el proyecto.
+| Tecnología | Para qué | Por qué la elegí |
+| --- | --- | --- |
+| **Python 3.12** | Generar los datos de ejemplo y exportar los CSV | Con una semilla fija los datos salen iguales cada vez, sin usar datos reales de clientes. |
+| **dbt Core 1.12** | Limpiar y modelar con SQL por capas | Cada modelo es un archivo SQL versionado, con sus pruebas de datos al lado. |
+| **DuckDB** | La base de datos | SQL analítico sobre un archivo, sin instalar ni pagar un servidor. |
+| **Power BI** | El tablero | Es de lo que más piden las ofertas de analista de datos, y Power BI Desktop es gratis. |
+| **pytest + ruff** | Probar el generador y el exportador, y mantener el estilo | Revisan que los datos salgan siempre iguales y sin datos personales. |
+| **GitHub Actions** | Correr todo en cada cambio | Comprueba que los CSV publicados para Power BI son exactamente los que produce el proceso. |
 
-Los datos los ensucio a propósito, porque en la vida real nunca llegan limpios: la misma ciudad aparece como «bogota», « BOGOTÁ» o «B/manga», y los métodos de pago vienen escritos de varias maneras. Con dbt aprendí a limpiarlos por capas. En staging unifico y corrijo, en marts armo el modelo estrella con una tabla de ventas en el centro, y en reportes dejo las métricas listas. Lo que más me sirvió fueron las pruebas de datos: si mañana aparece una forma nueva de escribir una ciudad, dbt falla y me dice qué agregar al diccionario, en vez de dejar pasar el error en silencio.
+## Lo que aprendí
 
-La prueba que más me enseñó fue la del cuadre. Al unir tablas es fácil duplicar o perder filas sin darse cuenta, así que comparo el total de ventas del modelo con el total calculado directamente desde los pedidos. Si no coinciden, algo está mal en los cruces.
+1. **No usar datos reales de clientes.** El catálogo es el real, pero los clientes y los pedidos los genero con Python y una semilla fija: no expongo datos personales y los resultados salen iguales cada vez.
+2. **Los datos nunca llegan limpios.** Los ensucio a propósito (la misma ciudad como «bogota», « BOGOTÁ» o «B/manga») y los limpio por capas con dbt: en staging unifico, en marts armo el modelo estrella y en reportes dejo las métricas listas.
+3. **Que un error de datos falle en voz alta.** Si aparece una forma nueva de escribir una ciudad, dbt falla y dice qué agregar al diccionario, en vez de dejarlo pasar.
+4. **Cuadrar los totales.** Al unir tablas es fácil duplicar o perder filas. Por eso comparo el total de ventas del modelo con el calculado directamente desde los pedidos.
+5. **Modelo estrella y DAX en Power BI.** Aprendí a relacionar las tablas de varios a uno, a escribir medidas (ventas, pedidos, ticket promedio, % de cancelación) y a revisar que el tablero cuadre con dbt.
+6. **Que el resultado se pueda repetir.** Los CSV que lee Power BI se exportan siempre en el mismo orden y en UTF-8, para que las tildes se vean bien, y GitHub Actions comprueba que los publicados son los que produce el proceso.
 
-Usé DuckDB porque me deja hacer SQL analítico sobre un archivo, sin instalar ni pagar un servidor. En Power BI aprendí a montar el modelo estrella con relaciones de varios a uno, a escribir medidas en DAX (ventas, pedidos, ticket promedio y porcentaje de cancelación) y a revisar que las cifras del tablero cuadren con las de dbt.
+## Problemas que tuve y cómo los resolví
 
-El problema práctico más grande fue otra vez Windows: el Control de aplicaciones inteligente bloquea el ejecutable `dbt`, y tuve que correrlo desde Python. Para que el resultado sea confiable, los CSV que lee Power BI se exportan siempre en el mismo orden y en UTF-8, para que las tildes se vean bien, y GitHub Actions comprueba en cada cambio que los archivos publicados son exactamente los que produce el proceso.
+| Problema | Por qué pasaba | Cómo lo resolví |
+| --- | --- | --- |
+| El comando `dbt` no arrancaba en mi computador. | El Control de aplicaciones inteligente de Windows bloquea su ejecutable. | Lo corro desde Python con `dbt.cli.main` (el comando está en «Cómo ejecutarlo»). |
+| Una ciudad escrita de varias formas partía sus ventas en varias filas. | Los datos de ejemplo vienen sucios a propósito, como en la vida real. | Un diccionario (`seeds/ciudades.csv`) las unifica y una prueba avisa si aparece una forma nueva. |
+| Un cruce de tablas podía duplicar o perder ventas sin que se notara. | Al unir pedidos, productos y clientes, una relación mal hecha multiplica filas. | Una prueba de cuadre compara el total del modelo con el total de los pedidos. |
 
-## 🛠️ Tecnologías
-
-Python 3.12 · dbt Core 1.12 · DuckDB · SQL · Power BI · pytest · ruff · GitHub Actions
-
-## 👤 Autor
+## Autor
 
 **Stiven** — Estudiante de Ingeniería de Sistemas · San Gil, Colombia
-[GitHub](https://github.com/stiven-triana-dev) · [VisagShop](https://github.com/stiven-triana-dev/VisagShop) · [VisagAssist](https://github.com/stiven-triana-dev/VisagAssist) · [UniGest](https://github.com/stiven-triana-dev/UniGest)
+[GitHub](https://github.com/stiven-triana-dev) · [Portafolio](https://stiven-triana-dev.github.io)
