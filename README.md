@@ -78,7 +78,7 @@ coinciden exactamente con los que produce el pipeline.
 ```bash
 python -m venv .venv
 .venv\Scripts\activate                      # Linux/Mac: source .venv/bin/activate
-pip install -r requirements-dev.txt
+pip install -r requirements-dev.txt -c constraints.txt
 
 python datos/generar_datos.py               # 1. datos de ejemplo  -> datos/crudos/
 dbt build --project-dir transformacion --profiles-dir transformacion   # 2. transformar y probar
@@ -110,6 +110,7 @@ La base es un archivo **DuckDB** (`visag_ventas.duckdb`): SQL analítico sin ins
 4. **Cuadrar los totales.** Al unir tablas es fácil duplicar o perder filas. Por eso comparo el total de ventas del modelo con el calculado directamente desde los pedidos.
 5. **Modelo estrella y DAX en Power BI.** Aprendí a relacionar las tablas de varios a uno, a escribir medidas (ventas, pedidos, ticket promedio, % de cancelación) y a revisar que el tablero cuadre con dbt.
 6. **Que el resultado se pueda repetir.** Los CSV que lee Power BI se exportan siempre en el mismo orden y en UTF-8, para que las tildes se vean bien, y GitHub Actions comprueba que los publicados son los que produce el proceso.
+7. **Fijar las versiones exactas.** `requirements.txt` dice qué necesito; `constraints.txt` dice con qué versión exacta lo probé. Así GitHub Actions no instala un dbt o un DuckDB nuevo un día cualquiera y el proceso falla sin que yo haya cambiado nada.
 
 ## Problemas que tuve y cómo los resolví
 
@@ -118,6 +119,14 @@ La base es un archivo **DuckDB** (`visag_ventas.duckdb`): SQL analítico sin ins
 | El comando `dbt` no arrancaba en mi computador. | El Control de aplicaciones inteligente de Windows bloquea su ejecutable. | Lo corro desde Python con `dbt.cli.main` (el comando está en «Cómo ejecutarlo»). |
 | Una ciudad escrita de varias formas partía sus ventas en varias filas. | Los datos de ejemplo vienen sucios a propósito, como en la vida real. | Un diccionario (`seeds/ciudades.csv`) las unifica y una prueba avisa si aparece una forma nueva. |
 | Un cruce de tablas podía duplicar o perder ventas sin que se notara. | Al unir pedidos, productos y clientes, una relación mal hecha multiplica filas. | Una prueba de cuadre compara el total del modelo con el total de los pedidos. |
+| `duckdb>=1.1` dejaba abierta la versión de DuckDB. | Cada ejecución de GitHub Actions podía instalar una versión grande nueva, con cambios que rompen. | `constraints.txt` fija las 66 librerías con las versiones que pasan las pruebas; GitHub Actions instala con `-c constraints.txt`. |
+
+## Mantenimiento
+
+| Qué | Versión | Hasta cuándo tiene soporte | Qué hacer entonces |
+| --- | --- | --- | --- |
+| Python | 3.12 | Octubre de 2028 | Subir la versión en GitHub Actions, regenerar `constraints.txt` y correr el proceso completo. |
+| dbt y DuckDB | Fijos en `constraints.txt` | — | Para actualizarlos: instalar en un entorno limpio, `pip freeze > constraints.txt` y comprobar que los CSV publicados no cambien. |
 
 ## Autor
 
